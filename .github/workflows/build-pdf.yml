@@ -1,7 +1,5 @@
 name: Build PDF
 on:
-  schedule:
-    - cron: '0 0 * * *'
   push:
     branches:
       - master
@@ -9,10 +7,20 @@ jobs:
   build-pdf:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout 🛎️
-        uses: actions/checkout@v2
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Python dependencies
+        run: |
+          pip install -r requirements.txt
+
       - name: Install Fonts
         run: |
           sudo apt-get install -y fonts-liberation
@@ -29,20 +37,12 @@ jobs:
             texlive-xetex             \
             latexmk                   \
             xindy
-      - name: Setup Miniconda
-        uses: conda-incubator/setup-miniconda@v2
+
+      - name: Build PDF via LaTeX
+        run: jupyter-book build . --builder pdflatex
+
+      - name: Upload PDF artifact
+        uses: actions/upload-artifact@v4
         with:
-          auto-update-conda: true
-          auto-activate-base: false
-          miniconda-version: 'latest'
-          python-version: 3.8
-          environment-file: environment.yml
-          activate-environment: jupyter-book-env
-      - name: Programming for Lawyers PDF
-        shell: bash -l {0}
-        run: |
-          jb build . --builder pdflatex
-      - uses: actions/upload-artifact@v2
-        with:
-          name: pdf
-          path: _build/latex/book.pdf
+          name: jupyter-book-pdf
+          path: _build/latex/*.pdf
